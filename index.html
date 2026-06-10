@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pallet Inventory Tracker</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #ffffff; --bg2: #f5f5f3; --bg3: #efefec;
+      --text: #1a1a18; --text2: #6b6b67; --text3: #9b9b97;
+      --border: rgba(0,0,0,0.12); --border2: rgba(0,0,0,0.22);
+      --success-bg: #eaf3de; --success: #3b6d11;
+      --danger-bg: #fcebeb; --danger: #a32d2d;
+      --radius: 8px; --radius-lg: 12px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1e1e1c; --bg2: #2a2a28; --bg3: #323230;
+        --text: #f0f0ec; --text2: #a0a09c; --text3: #6a6a66;
+        --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.2);
+        --success-bg: #173404; --success: #97c459;
+        --danger-bg: #501313; --danger: #f09595;
+      }
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg3); color: var(--text); min-height: 100vh; }
+    .container { max-width: 960px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+    h1 { font-size: 20px; font-weight: 500; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 10px; }
+    h1 i { font-size: 22px; color: var(--text2); }
+
+    /* Customer bar */
+    .customer-bar {
+      background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg);
+      padding: 1rem 1.25rem; margin-bottom: 1.25rem;
+    }
+    .customer-bar-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .customer-bar-row label { font-size: 13px; color: var(--text2); white-space: nowrap; font-weight: 500; }
+    .customer-bar-row select { padding: 7px 10px; border: 0.5px solid var(--border2); border-radius: var(--radius); background: var(--bg); color: var(--text); font-family: inherit; font-size: 14px; min-width: 200px; }
+    .add-cust-form { margin-top: 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .add-cust-form input { padding: 7px 10px; border: 0.5px solid var(--border2); border-radius: var(--radius); background: var(--bg); color: var(--text); font-family: inherit; font-size: 14px; min-width: 220px; outline: none; }
+    .add-cust-form input:focus { border-color: var(--text2); box-shadow: 0 0 0 2px rgba(128,128,128,0.15); }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+    .stat { background: var(--bg2); border-radius: var(--radius); padding: 12px 14px; }
+    .stat-label { font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+    .stat-val { font-size: 22px; font-weight: 500; }
+    .stat-val.green { color: var(--success); }
+    .stat-val.red { color: var(--danger); }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .tab { padding: 8px 16px; border: 0.5px solid var(--border2); border-radius: var(--radius); background: transparent; cursor: pointer; font-size: 13px; color: var(--text2); font-family: inherit; display: flex; align-items: center; gap: 6px; }
+    .tab.active { background: var(--bg2); color: var(--text); font-weight: 500; border-color: var(--border2); }
+    .tab:hover:not(.active) { background: var(--bg2); }
+
+    .form-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 1.5rem; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 12px; color: var(--text2); font-weight: 500; }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 7px 10px; border: 0.5px solid var(--border2); border-radius: var(--radius);
+      background: var(--bg); color: var(--text); font-family: inherit; font-size: 14px; outline: none;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--text2); box-shadow: 0 0 0 2px rgba(128,128,128,0.15); }
+    .field textarea { resize: vertical; min-height: 56px; }
+
+    .type-toggle { display: flex; gap: 8px; margin-bottom: 1rem; }
+    .type-btn { flex: 1; padding: 9px; border: 0.5px solid var(--border2); border-radius: var(--radius); background: transparent; cursor: pointer; font-size: 13px; color: var(--text2); font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .type-btn.active { background: var(--bg2); color: var(--text); font-weight: 500; }
+    .type-btn:hover:not(.active) { background: var(--bg2); }
+
+    .btn { padding: 8px 20px; border-radius: var(--radius); border: 0.5px solid var(--border2); background: transparent; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--text); font-family: inherit; display: inline-flex; align-items: center; gap: 6px; }
+    .btn:hover { background: var(--bg2); }
+    .btn-primary { background: var(--text); color: var(--bg); border-color: transparent; }
+    .btn-primary:hover { opacity: 0.88; background: var(--text); }
+    .btn-sm { padding: 6px 14px; font-size: 13px; }
+
+    .filter-row { display: flex; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; align-items: center; }
+    .filter-row label { font-size: 13px; color: var(--text2); }
+    .filter-row select, .filter-row input { padding: 6px 10px; border: 0.5px solid var(--border2); border-radius: var(--radius); background: var(--bg); color: var(--text); font-family: inherit; font-size: 13px; }
+
+    .log-table-wrap { overflow-x: auto; }
+    .log-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 500px; }
+    .log-table th { text-align: left; padding: 8px 10px; border-bottom: 0.5px solid var(--border2); color: var(--text2); font-weight: 500; font-size: 12px; white-space: nowrap; }
+    .log-table td { padding: 9px 10px; border-bottom: 0.5px solid var(--border); color: var(--text); max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .log-table tr:last-child td { border-bottom: none; }
+    .log-table tr:hover td { background: var(--bg2); }
+    .log-table tfoot tr td { border-top: 1.5px solid var(--border2); font-weight: 600; background: var(--bg2); }
+
+    .badge { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 11px; font-weight: 500; }
+    .badge.in { background: var(--success-bg); color: var(--success); }
+    .badge.out { background: var(--danger-bg); color: var(--danger); }
+
+    .del-btn { background: none; border: none; cursor: pointer; color: var(--text2); font-size: 15px; padding: 3px 6px; border-radius: 4px; }
+    .del-btn:hover { color: var(--danger); background: var(--danger-bg); }
+
+    .sku-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+    .sku-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; }
+    .sku-name { font-size: 14px; font-weight: 500; margin-bottom: 2px; }
+    .sku-customer { font-size: 12px; color: var(--text2); margin-bottom: 10px; display: flex; align-items: center; gap: 4px; }
+    .sku-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; text-align: center; }
+    .sku-stat-val { font-size: 18px; font-weight: 500; }
+    .sku-stat-val.green { color: var(--success); }
+    .sku-stat-val.red { color: var(--danger); }
+    .sku-stat-label { font-size: 11px; color: var(--text2); }
+
+    .empty { text-align: center; padding: 2.5rem; color: var(--text2); font-size: 14px; }
+    .export-row { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; }
+
+    /* Reports */
+    .report-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; }
+    .report-header { font-size: 13px; color: var(--text2); margin-bottom: 1rem; display: flex; align-items: center; gap: 6px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1><i class="ti ti-forklift" aria-hidden="true"></i> Pallet inventory tracker</h1>
+
+  <!-- Customer selector bar -->
+  <div class="customer-bar">
+    <div class="customer-bar-row">
+      <label><i class="ti ti-building" style="font-size:14px;vertical-align:-2px;"></i> Customer:</label>
+      <select id="global-customer" onchange="applyGlobalCustomer()">
+        <option value="">All customers</option>
+      </select>
+      <button class="btn btn-sm" onclick="toggleAddCustomer()">
+        <i class="ti ti-user-plus"></i> Add customer
+      </button>
+    </div>
+    <div id="add-cust-form" class="add-cust-form" style="display:none;">
+      <input type="text" id="new-cust-name" placeholder="Customer name…" onkeydown="if(event.key==='Enter')addCustomer()" />
+      <button class="btn btn-primary btn-sm" onclick="addCustomer()">Add</button>
+      <button class="btn btn-sm" onclick="toggleAddCustomer()">Cancel</button>
+    </div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="setTab('log',this)"><i class="ti ti-plus"></i> Log shipment</button>
+    <button class="tab" onclick="setTab('breakdown',this)"><i class="ti ti-chart-bar"></i> SKU breakdown</button>
+    <button class="tab" onclick="setTab('history',this)"><i class="ti ti-list"></i> History</button>
+    <button class="tab" onclick="setTab('reports',this)"><i class="ti ti-report-analytics"></i> Monthly report</button>
+  </div>
+
+  <!-- Log tab -->
+  <div id="tab-log">
+    <div class="form-card">
+      <div class="type-toggle">
+        <button class="type-btn active" id="btn-in" onclick="setType('IN')"><i class="ti ti-arrow-down"></i> Inbound</button>
+        <button class="type-btn" id="btn-out" onclick="setType('OUT')"><i class="ti ti-arrow-up"></i> Outbound</button>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label>Date</label><input type="date" id="f-date" /></div>
+        <div class="field"><label>Time</label><input type="time" id="f-time" /></div>
+        <div class="field"><label>Trailer #</label><input type="text" id="f-trailer" placeholder="e.g. TRL-4821" /></div>
+        <div class="field"><label>Carrier / driver</label><input type="text" id="f-carrier" placeholder="e.g. FedEx Freight" /></div>
+        <div class="field"><label>Customer</label><input type="text" id="f-customer" list="customer-list" placeholder="e.g. Acme Corp" /><datalist id="customer-list"></datalist></div>
+        <div class="field"><label>SKU / product</label><input type="text" id="f-sku" list="sku-list" placeholder="e.g. Widget A" /><datalist id="sku-list"></datalist></div>
+        <div class="field"><label>Skid count</label><input type="number" id="f-skids" min="0" placeholder="0" /></div>
+        <div class="field"><label>BOL #</label><input type="text" id="f-bol" placeholder="e.g. 12345" /></div>
+      </div>
+      <div class="field" style="margin-top:12px;"><label>Notes (optional)</label><textarea id="f-notes" placeholder="e.g. Damaged skid on arrival…"></textarea></div>
+      <div style="margin-top:14px; display:flex; justify-content:flex-end;">
+        <button class="btn btn-primary" onclick="submitEntry()"><i class="ti ti-device-floppy"></i> Save entry</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SKU breakdown tab -->
+  <div id="tab-breakdown" style="display:none;">
+    <div class="filter-row">
+      <label>Customer:</label>
+      <select id="bd-customer" onchange="renderBreakdown()"><option value="">All customers</option></select>
+    </div>
+    <div id="sku-grid"></div>
+  </div>
+
+  <!-- History tab -->
+  <div id="tab-history" style="display:none;">
+    <div class="export-row">
+      <button class="btn" onclick="exportCSV()"><i class="ti ti-download"></i> Export CSV</button>
+    </div>
+    <div class="filter-row">
+      <label>Type:</label>
+      <select id="filter-type" onchange="renderHistory()">
+        <option value="ALL">All</option>
+        <option value="IN">Inbound</option>
+        <option value="OUT">Outbound</option>
+      </select>
+      <select id="filter-customer" onchange="renderHistory()"><option value="">All customers</option></select>
+      <input type="text" id="filter-search" placeholder="Search…" oninput="renderHistory()" style="max-width:180px;" />
+    </div>
+    <div class="log-table-wrap" id="history-table"></div>
+  </div>
+
+  <!-- Monthly reports tab -->
+  <div id="tab-reports" style="display:none;">
+    <div class="filter-row" style="margin-bottom:1.25rem;">
+      <label>Month:</label>
+      <input type="month" id="report-month" onchange="renderReport()" />
+      <label>Customer:</label>
+      <select id="report-customer" onchange="renderReport()"><option value="">All customers</option></select>
+    </div>
+    <div class="export-row">
+      <button class="btn" onclick="exportReportSummaryCSV()"><i class="ti ti-download"></i> Export summary</button>
+      <button class="btn" onclick="exportReportDetailCSV()"><i class="ti ti-table-export"></i> Export detail</button>
+    </div>
+    <div id="report-table"></div>
+  </div>
+</div>
+
+<script>
+  let entries = [];
+  try { entries = JSON.parse(localStorage.getItem('pallet_entries_v2') || '[]'); } catch(e){}
+
+  let customers = [];
+  try { customers = JSON.parse(localStorage.getItem('pallet_customers_v1') || '[]'); } catch(e){}
+
+  let currentType = 'IN';
+  let globalCustomer = '';
+
+  function save() { try { localStorage.setItem('pallet_entries_v2', JSON.stringify(entries)); } catch(e){} }
+  function saveCustomers() { try { localStorage.setItem('pallet_customers_v1', JSON.stringify(customers)); } catch(e){} }
+  function pad(n) { return String(n).padStart(2,'0'); }
+
+  function getAllCustomers() {
+    const fromEntries = entries.map(e => e.customer).filter(Boolean);
+    return [...new Set([...customers, ...fromEntries])].sort();
+  }
+
+  function getSkus() { return [...new Set(entries.map(e=>e.sku).filter(Boolean))].sort(); }
+
+  /* ---------- Customer bar ---------- */
+  function toggleAddCustomer() {
+    const form = document.getElementById('add-cust-form');
+    const visible = form.style.display !== 'none';
+    form.style.display = visible ? 'none' : 'flex';
+    if (!visible) document.getElementById('new-cust-name').focus();
+  }
+
+  function addCustomer() {
+    const name = document.getElementById('new-cust-name').value.trim();
+    if (!name) { alert('Please enter a customer name.'); return; }
+    if (!getAllCustomers().includes(name)) {
+      customers.push(name);
+      customers.sort();
+      saveCustomers();
+    }
+    document.getElementById('new-cust-name').value = '';
+    document.getElementById('add-cust-form').style.display = 'none';
+    refreshDataLists();
+    document.getElementById('global-customer').value = name;
+    applyGlobalCustomer();
+  }
+
+  function applyGlobalCustomer() {
+    globalCustomer = document.getElementById('global-customer').value;
+    ['bd-customer','filter-customer','report-customer'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = globalCustomer;
+    });
+    renderStats();
+    renderBreakdown();
+    renderHistory();
+    renderReport();
+  }
+
+  /* ---------- Tabs ---------- */
+  function setTab(t, btn) {
+    document.querySelectorAll('.tabs .tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    ['log','breakdown','history','reports'].forEach(id => {
+      document.getElementById('tab-'+id).style.display = id === t ? '' : 'none';
+    });
+    if (t === 'breakdown') renderBreakdown();
+    if (t === 'history') renderHistory();
+    if (t === 'reports') renderReport();
+  }
+
+  function setType(t) {
+    currentType = t;
+    document.getElementById('btn-in').classList.toggle('active', t==='IN');
+    document.getElementById('btn-out').classList.toggle('active', t==='OUT');
+  }
+
+  /* ---------- Data lists & selects ---------- */
+  function refreshDataLists() {
+    const all = getAllCustomers();
+    document.getElementById('customer-list').innerHTML = all.map(c=>`<option value="${c}">`).join('');
+    document.getElementById('sku-list').innerHTML = getSkus().map(s=>`<option value="${s}">`).join('');
+    ['global-customer','bd-customer','filter-customer','report-customer'].forEach(id => {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      const cur = sel.value;
+      sel.innerHTML = `<option value="">All customers</option>` + all.map(c=>`<option value="${c}">${c}</option>`).join('');
+      sel.value = cur;
+    });
+  }
+
+  /* ---------- Submit entry ---------- */
+  function submitEntry() {
+    const date = document.getElementById('f-date').value;
+    const time = document.getElementById('f-time').value;
+    const trailer = document.getElementById('f-trailer').value.trim();
+    const carrier = document.getElementById('f-carrier').value.trim();
+    const customer = document.getElementById('f-customer').value.trim();
+    const sku = document.getElementById('f-sku').value.trim();
+    const skids = parseInt(document.getElementById('f-skids').value) || 0;
+    const bol = document.getElementById('f-bol').value.trim();
+    const notes = document.getElementById('f-notes').value.trim();
+    if (!date || !trailer || skids <= 0) { alert('Please fill in date, trailer #, and skid count.'); return; }
+    entries.unshift({ id: Date.now(), type: currentType, date, time, trailer, carrier, customer, sku, skids, bol, notes });
+    // auto-register new customer names
+    if (customer && !customers.includes(customer)) {
+      customers.push(customer);
+      customers.sort();
+      saveCustomers();
+    }
+    save();
+    refreshDataLists();
+    renderStats();
+    ['f-trailer','f-carrier','f-customer','f-sku','f-skids','f-bol','f-notes'].forEach(id => document.getElementById(id).value = '');
+    alert('Entry saved!');
+  }
+
+  function deleteEntry(id) {
+    if (!confirm('Delete this entry?')) return;
+    entries = entries.filter(e => e.id !== id);
+    save();
+    refreshDataLists();
+    renderStats();
+    renderHistory();
+  }
+
+  /* ---------- Stats ---------- */
+  function renderStats() {
+    const filtered = globalCustomer ? entries.filter(e => e.customer === globalCustomer) : entries;
+    const totalIn = filtered.filter(e=>e.type==='IN').reduce((s,e)=>s+e.skids,0);
+    const totalOut = filtered.filter(e=>e.type==='OUT').reduce((s,e)=>s+e.skids,0);
+    const custLabel = globalCustomer ? ` — ${globalCustomer}` : '';
+    document.getElementById('stats').innerHTML = `
+      <div class="stat"><div class="stat-label">On hand${custLabel}</div><div class="stat-val">${totalIn-totalOut}</div></div>
+      <div class="stat"><div class="stat-label">Total inbound</div><div class="stat-val green">${totalIn}</div></div>
+      <div class="stat"><div class="stat-label">Total outbound</div><div class="stat-val red">${totalOut}</div></div>
+      <div class="stat"><div class="stat-label">Customers</div><div class="stat-val">${getAllCustomers().length}</div></div>
+      <div class="stat"><div class="stat-label">Shipments</div><div class="stat-val">${filtered.length}</div></div>
+    `;
+  }
+
+  /* ---------- SKU breakdown ---------- */
+  function renderBreakdown() {
+    const filterCust = document.getElementById('bd-customer').value;
+    const filtered = filterCust ? entries.filter(e=>e.customer===filterCust) : entries;
+    const map = {};
+    filtered.forEach(e => {
+      const key = (e.sku||'—') + '||' + (e.customer||'—');
+      if (!map[key]) map[key] = { sku: e.sku||'—', customer: e.customer||'—', in: 0, out: 0 };
+      if (e.type==='IN') map[key].in += e.skids; else map[key].out += e.skids;
+    });
+    const items = Object.values(map).sort((a,b)=>a.customer.localeCompare(b.customer)||a.sku.localeCompare(b.sku));
+    if (!items.length) { document.getElementById('sku-grid').innerHTML = '<div class="empty">No data yet. Log some shipments first.</div>'; return; }
+    document.getElementById('sku-grid').innerHTML = `<div class="sku-grid">${items.map(item=>`
+      <div class="sku-card">
+        <div class="sku-name">${item.sku}</div>
+        <div class="sku-customer"><i class="ti ti-building" style="font-size:12px;"></i>${item.customer}</div>
+        <div class="sku-stats">
+          <div><div class="sku-stat-val green">${item.in}</div><div class="sku-stat-label">inbound</div></div>
+          <div><div class="sku-stat-val red">${item.out}</div><div class="sku-stat-label">outbound</div></div>
+          <div><div class="sku-stat-val">${item.in-item.out}</div><div class="sku-stat-label">on hand</div></div>
+        </div>
+      </div>`).join('')}</div>`;
+  }
+
+  /* ---------- History ---------- */
+  function renderHistory() {
+    const typeF = document.getElementById('filter-type').value;
+    const custF = document.getElementById('filter-customer').value;
+    const search = document.getElementById('filter-search').value.toLowerCase();
+    let rows = entries.filter(e => {
+      if (typeF !== 'ALL' && e.type !== typeF) return false;
+      if (custF && e.customer !== custF) return false;
+      if (search && ![e.trailer,e.sku,e.carrier,e.customer,e.bol].join(' ').toLowerCase().includes(search)) return false;
+      return true;
+    });
+    if (!rows.length) { document.getElementById('history-table').innerHTML = '<div class="empty">No entries found.</div>'; return; }
+    document.getElementById('history-table').innerHTML = `<table class="log-table">
+      <thead><tr>
+        <th>Type</th><th>Date</th><th>Time</th><th>Trailer</th><th>Customer</th><th>SKU</th><th>Carrier</th><th>BOL #</th><th style="text-align:right">Skids</th><th>Notes</th><th></th>
+      </tr></thead>
+      <tbody>${rows.map(e=>`<tr>
+        <td><span class="badge ${e.type==='IN'?'in':'out'}">${e.type}</span></td>
+        <td>${e.date}</td><td>${e.time||'—'}</td>
+        <td title="${e.trailer}">${e.trailer}</td>
+        <td title="${e.customer||''}">${e.customer||'—'}</td>
+        <td title="${e.sku||''}">${e.sku||'—'}</td>
+        <td title="${e.carrier||''}">${e.carrier||'—'}</td>
+        <td title="${e.bol||''}">${e.bol||'—'}</td>
+        <td style="text-align:right;font-weight:500">${e.skids}</td>
+        <td title="${e.notes||''}" style="color:var(--text2);font-size:12px">${e.notes||''}</td>
+        <td><button class="del-btn" onclick="deleteEntry(${e.id})" title="Delete"><i class="ti ti-trash"></i></button></td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+  }
+
+  function exportCSV() {
+    const headers = ['Type','Date','Time','Trailer','Customer','SKU','Carrier','BOL #','Skids','Notes'];
+    const rows = entries.map(e => [e.type,e.date,e.time,e.trailer,e.customer,e.sku,e.carrier,e.bol,e.skids,e.notes].map(v=>'"'+(v||'').toString().replace(/"/g,'""')+'"').join(','));
+    const csv = [headers.join(','), ...rows].join('\n');
+    const a = document.createElement('a');
+    a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+    a.download = 'pallet-inventory-' + new Date().toISOString().split('T')[0] + '.csv';
+    a.click();
+  }
+
+  /* ---------- Monthly report ---------- */
+  function getReportData() {
+    const month = document.getElementById('report-month').value;
+    const custF = document.getElementById('report-customer').value;
+    let filtered = entries;
+    if (month) filtered = filtered.filter(e => e.date && e.date.startsWith(month));
+    if (custF) filtered = filtered.filter(e => e.customer === custF);
+    return { filtered, month, custF };
+  }
+
+  function buildSummaryRows(filtered, groupBy) {
+    const map = {};
+    filtered.forEach(e => {
+      const key = groupBy === 'sku' ? (e.sku || '—') : (e.customer || '—');
+      if (!map[key]) map[key] = { label: key, in: 0, out: 0 };
+      if (e.type === 'IN') map[key].in += e.skids; else map[key].out += e.skids;
+    });
+    return Object.values(map).sort((a,b) => a.label.localeCompare(b.label));
+  }
+
+  function renderReport() {
+    const { filtered, month, custF } = getReportData();
+    const colLabel = custF ? 'SKU / Product' : 'Customer';
+    const items = buildSummaryRows(filtered, custF ? 'sku' : 'customer');
+
+    const monthLabel = month ? (() => {
+      const [y,m] = month.split('-');
+      return new Date(+y, +m-1, 1).toLocaleString('default', { month: 'long', year: 'numeric' });
+    })() : 'All time';
+
+    if (!items.length) {
+      document.getElementById('report-table').innerHTML = `
+        <div class="report-card"><div class="empty">No entries for this period.</div></div>`;
+      return;
+    }
+
+    const totalIn = items.reduce((s,i) => s+i.in, 0);
+    const totalOut = items.reduce((s,i) => s+i.out, 0);
+
+    document.getElementById('report-table').innerHTML = `
+      <div class="report-card">
+        <div class="report-header">
+          <i class="ti ti-calendar-month"></i>
+          ${monthLabel}${custF ? ' — ' + custF : ''}
+        </div>
+        <div class="log-table-wrap">
+          <table class="log-table">
+            <thead><tr>
+              <th>${colLabel}</th>
+              <th style="text-align:right">Inbound (skids)</th>
+              <th style="text-align:right">Outbound (skids)</th>
+              <th style="text-align:right">Net (on hand)</th>
+            </tr></thead>
+            <tbody>${items.map(i=>`<tr>
+              <td>${i.label}</td>
+              <td style="text-align:right;color:var(--success);font-weight:500">${i.in}</td>
+              <td style="text-align:right;color:var(--danger);font-weight:500">${i.out}</td>
+              <td style="text-align:right;font-weight:500">${i.in - i.out}</td>
+            </tr>`).join('')}</tbody>
+            <tfoot><tr>
+              <td>Total</td>
+              <td style="text-align:right;color:var(--success)">${totalIn}</td>
+              <td style="text-align:right;color:var(--danger)">${totalOut}</td>
+              <td style="text-align:right">${totalIn - totalOut}</td>
+            </tr></tfoot>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  function exportReportSummaryCSV() {
+    const { filtered, month, custF } = getReportData();
+    const items = buildSummaryRows(filtered, custF ? 'sku' : 'customer');
+    const colLabel = custF ? 'SKU' : 'Customer';
+    const headers = [colLabel, 'Inbound', 'Outbound', 'Net'];
+    const rows = items.map(i => [i.label, i.in, i.out, i.in - i.out].map(v => '"'+(v||'').toString().replace(/"/g,'""')+'"').join(','));
+    const totalIn = items.reduce((s,i)=>s+i.in,0);
+    const totalOut = items.reduce((s,i)=>s+i.out,0);
+    rows.push(['"Total"', totalIn, totalOut, totalIn - totalOut].join(','));
+    const csv = [headers.join(','), ...rows].join('\n');
+    const a = document.createElement('a');
+    const suffix = (month || 'all') + (custF ? '-' + custF.replace(/\s+/g,'-') : '');
+    a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+    a.download = `monthly-report-summary-${suffix}.csv`;
+    a.click();
+  }
+
+  function exportReportDetailCSV() {
+    const { filtered, month, custF } = getReportData();
+    const headers = ['Type','Date','Time','Customer','SKU','Trailer','BOL #','Carrier','Skids','Notes'];
+    const rows = filtered.map(e => [e.type,e.date,e.time,e.customer,e.sku,e.trailer,e.bol,e.carrier,e.skids,e.notes].map(v=>'"'+(v||'').toString().replace(/"/g,'""')+'"').join(','));
+    const csv = [headers.join(','), ...rows].join('\n');
+    const a = document.createElement('a');
+    const suffix = (month || 'all') + (custF ? '-' + custF.replace(/\s+/g,'-') : '');
+    a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+    a.download = `monthly-report-detail-${suffix}.csv`;
+    a.click();
+  }
+
+  /* ---------- Init ---------- */
+  const now = new Date();
+  document.getElementById('f-date').value = now.toISOString().split('T')[0];
+  document.getElementById('f-time').value = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  document.getElementById('report-month').value = now.toISOString().slice(0,7);
+  refreshDataLists();
+  renderStats();
+</script>
+</body>
+</html>
